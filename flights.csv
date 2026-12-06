@@ -1,0 +1,3 @@
+Date,Flight,From,To,Booking ref,Notes
+2026-12-23,,Melbourne (MEL),Hobart (HBA),,Add flight number (e.g. QF123) and booking reference.
+2026-12-28,,Hobart (HBA),Sydney (SYD),,Add flight number and booking reference. Flight is around 8 pm.

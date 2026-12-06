@@ -43,6 +43,13 @@ h1,h2,h3,.date{font-family:"Iowan Old Style",Georgia,serif;font-weight:700;margi
 .chip{background:var(--chip);border-radius:8px;padding:6px 10px;font-size:14px}
 .chip b{font-variant-numeric:tabular-nums}
 .banner{background:var(--acc);color:#fff;border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:14px}
+.bn{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.bn h3{font-size:15px;margin:0 0 6px}
+.st{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.st div{background:var(--bg);border-radius:8px;padding:6px 2px;font-size:12px;color:var(--mute)}
+.st b{display:block;font-size:17px;color:var(--ink)}
+.ok2{color:#1c7a3d;font-weight:700}.late{color:#b3261e;font-weight:700}
+.sm{font-size:12px;color:var(--mute);margin:6px 0 0}
 .nav{display:flex;justify-content:space-between;margin:4px 0 14px}
 .foot{color:var(--mute);font-size:12px;text-align:center;margin-top:16px}
 .foot input{font:inherit}
@@ -54,14 +61,15 @@ h1,h2,h3,.date{font-family:"Iowan Old Style",Georgia,serif;font-weight:700;margi
 <div class="tabs" id="tabs"></div>
 <h1 class="date" id="date"></h1>
 <p class="sub" id="sub"></p>
+<div id="top"></div>
 <div id="content"></div>
 <div class="nav"><button class="btn alt" id="prev">Previous day</button><button class="btn alt" id="next">Next day</button></div>
 <div class="foot">Tap an address to copy it · Photos from Wikipedia · Maps by Google<br>Preview a date: <input type="date" id="pick"></div>
 </main>
+<script src="config.js"></script>
 <script>
 var INLINE=/*INLINE*/null;
-// Optional: paste your Google Sheets "Publish to web" CSV links here. Leave "" to use the files in data/.
-var SHEETS={stays:"",activities:""};
+var SHEETS=window.SHEETS||{}; // set in config.js
 var DOW=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 var stays={},acts={},days=[],sel=0,today=iso(new Date()),photos={};
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -118,11 +126,49 @@ function render(){
     h+=place(s.Address,s.Name);
   }else h+='<p class="det">No overnight stay.'+(s&&s.Notes?" "+esc(s.Notes):"")+'</p>';
   document.getElementById("content").innerHTML=h+'</div></div>';
-  document.getElementById("pick").value=d;
+  document.getElementById("pick").value=d;renderTop();
   [].forEach.call(document.querySelectorAll(".ph"),function(im){photo(im.dataset.term).then(function(u){if(u){im.onload=function(){im.classList.add("ok")};im.src=u}})});
 }
+var flights={},fcache={},wx=null,wxMsg="Finding your location…";
+function js(r){if(!r.ok)throw 0;return r.json()}
+function locate(){wxMsg="Finding your location…";renderTop();if(!navigator.geolocation){wxMsg="Location isn’t supported on this device.";return renderTop()}
+  navigator.geolocation.getCurrentPosition(function(p){loadWx(p.coords.latitude.toFixed(2),p.coords.longitude.toFixed(2))},function(){wxMsg="Location is off. Tap to enable.";renderTop()},{timeout:10000,maximumAge:6e5})}
+function loadWx(la,lo){
+  var u="https://api.open-meteo.com/v1/forecast?latitude="+la+"&longitude="+lo+"&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=auto&forecast_days=10";
+  fetch(u+"&models=bom_access_global").then(js).then(function(j){if(!j.daily.temperature_2m_max.some(function(v){return v!=null}))throw 0;wx={d:j.daily,src:"Bureau of Meteorology ACCESS model, via Open-Meteo"}})
+  .catch(function(){return fetch(u).then(js).then(function(j){wx={d:j.daily,src:"Open-Meteo"}})}).catch(function(){wxMsg="Weather unavailable right now."}).then(renderTop)}
+function v(x,u){return x==null?"–":Math.round(x)+u}
+function wxHTML(d){
+  var h='<div class="bn"><h3>Weather near you</h3>';
+  if(!wx)return h+'<span>'+wxMsg+'</span>'+(wxMsg.indexOf("Tap")>=0?' <button class="btn alt" id="loc">Enable location</button>':"")+'</div>';
+  var i=wx.d.time.indexOf(d);
+  if(i<0)return h+'<span>Forecast covers the next 10 days. Check back closer to '+d+'.</span></div>';
+  return h+'<div class="st"><div>High<b>'+v(wx.d.temperature_2m_max[i],"°")+'</b></div><div>Low<b>'+v(wx.d.temperature_2m_min[i],"°")+'</b></div><div>Chance of rain<b>'+v(wx.d.precipitation_probability_max[i],"%")+'</b></div><div>Rain<b>'+(wx.d.precipitation_sum[i]==null?"–":wx.d.precipitation_sum[i].toFixed(1)+" mm")+'</b></div></div><p class="sm">'+wx.src+'. For your current location, not the stay.</p></div>';
+}
+function hm(o){return o&&o.local?o.local.slice(11,16):""}
+function mins(a,b){return a&&b&&a.utc&&b.utc?Math.round((new Date(b.utc.replace(" ","T"))-new Date(a.utc.replace(" ","T")))/6e4):0}
+function loadFlight(f,d){var k=f.Flight+"|"+d;if(fcache[k]!==undefined)return;fcache[k]=null;
+  fetch("api/flight?number="+enc(f.Flight.replace(/\s/g,""))+"&date="+d).then(js).then(function(j){fcache[k]=j}).catch(function(){fcache[k]="err"}).then(renderTop)}
+function flightHTML(d){
+  return (flights[d]||[]).map(function(f){
+    var h='<div class="bn"><h3>'+esc(f.Flight||"Flight")+(f.From||f.To?": "+esc(f.From)+" → "+esc(f.To):"")+'</h3>';
+    var near=Math.abs(pd(d)-pd(today))<=864e5&&!INLINE;
+    if(!f.Flight)h+='<span>Add the flight number in your Flights sheet to see live status.</span>';
+    else if(!near)h+='<span>Live status (delays, gate) appears the day before and on the day of the flight.</span>';
+    else{loadFlight(f,d);var r=fcache[f.Flight+"|"+d];
+      if(r===null)h+='<span>Checking flight status…</span>';
+      else if(r==="err"||!Array.isArray(r)||!r[0])h+='<span>No live data yet. Check the airline app too.</span> <button class="btn alt" data-refresh="1">Retry</button>';
+      else{var x=r[0],dp=x.departure||{},ar=x.arrival||{},sc=dp.scheduledTime,rv=dp.revisedTime||dp.predictedTime,dl=mins(sc,rv),st=String(x.status||""),
+        label=/cancel/i.test(st)?'<span class="late">Cancelled</span>':dl>=15?'<span class="late">Delayed '+dl+' min</span>':'<span class="ok2">On time</span>';
+        h+='<div class="st"><div>Status<b>'+label+'</b></div><div>Gate<b>'+esc(dp.gate||"TBC")+'</b></div><div>Departs<b>'+esc(hm(rv)||hm(sc)||"–")+'</b></div><div>Arrives<b>'+esc(hm(ar.revisedTime||ar.predictedTime)||hm(ar.scheduledTime)||"–")+'</b></div></div><p class="sm">'+(dp.terminal?"Terminal "+esc(dp.terminal)+". ":"")+(st?esc(st)+". ":"")+'<button class="btn alt" data-refresh="1">Refresh</button></p>'}}
+    if(f["Booking ref"])h+='<div class="chips"><div class="chip">Booking ref <b>'+esc(f["Booking ref"])+'</b></div></div>';
+    if(f.Notes)h+='<p class="sm">'+esc(f.Notes)+'</p>';
+    return h+'</div>'}).join("");
+}
+function renderTop(){var el=document.getElementById("top");if(el&&days.length)el.innerHTML=wxHTML(days[sel])+flightHTML(days[sel])}
 function pickIdx(t){var i=days.indexOf(t);return i>=0?i:(t<days[0]?0:days.length-1)}
 document.addEventListener("click",function(e){
+  if(e.target.id==="loc")locate();if(e.target.closest("[data-refresh]")){fcache={};renderTop()}
   var t=e.target.closest(".tab"),c=e.target.closest("[data-copy]"),sh=e.target.closest("[data-share]");
   if(t){sel=+t.dataset.i;render();scrollTo(0,0)}
   if(e.target.id==="prev"&&sel>0){sel--;render();scrollTo(0,0)}
@@ -133,11 +179,12 @@ document.addEventListener("click",function(e){
 });
 document.getElementById("pick").addEventListener("change",function(e){if(e.target.value){today=e.target.value;sel=pickIdx(today);render()}});
 window.addEventListener("online",render);window.addEventListener("offline",render);
-Promise.all([get("stays"),get("activities")]).then(function(r){
+Promise.all([get("stays"),get("activities"),get("flights").catch(function(){return ""})]).then(function(r){
   parseCSV(r[0]).forEach(function(x){x.Date=fixDate(x.Date);stays[x.Date]=x});
   parseCSV(r[1]).forEach(function(x){x.Date=fixDate(x.Date);(acts[x.Date]=acts[x.Date]||[]).push(x)});
-  days=Object.keys(stays).concat(Object.keys(acts)).filter(function(v,i,a){return a.indexOf(v)===i}).sort();
-  sel=pickIdx(today);render();
+  parseCSV(r[2]).forEach(function(x){x.Date=fixDate(x.Date);(flights[x.Date]=flights[x.Date]||[]).push(x)});
+  days=Object.keys(stays).concat(Object.keys(flights)).concat(Object.keys(acts)).filter(function(v,i,a){return a.indexOf(v)===i}).sort();
+  sel=pickIdx(today);render();locate();setInterval(function(){fcache={};renderTop()},3e5);
   Object.keys(acts).forEach(function(k){acts[k].forEach(function(x){if(x.Photo)photo(x.Photo).then(function(u){if(u)(new Image).src=u})})});
 }).catch(function(){document.getElementById("content").innerHTML='<div class="card"><div class="in">Could not load the itinerary data. Check the data folder has stays.csv and activities.csv.</div></div>'});
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")==0)navigator.serviceWorker.register("sw.js").catch(function(){});
