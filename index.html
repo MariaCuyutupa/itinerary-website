@@ -154,8 +154,8 @@ function wxHTML(d){
   var h='<div class="bn"><h3>Weather near you</h3>';
   if(!wx)return h+'<span>'+wxMsg+'</span>'+(wxMsg.indexOf("Tap")>=0?' <button class="btn alt" id="loc">Enable location</button>':"")+'</div>';
   var i=wx.d.time.indexOf(d);
-  if(i<0)return h+'<span>Forecast covers the next 10 days. Check back closer to '+d+'.</span></div>';
-  return h+'<div class="st"><div>High<b>'+v(wx.d.temperature_2m_max[i],"°")+'</b></div><div>Low<b>'+v(wx.d.temperature_2m_min[i],"°")+'</b></div><div>Chance of rain<b>'+v(wx.d.precipitation_probability_max[i],"%")+'</b></div><div>Rain<b>'+(wx.d.precipitation_sum[i]==null?"–":wx.d.precipitation_sum[i].toFixed(1)+" mm")+'</b></div></div><p class="sm">'+wx.src+'. For your current location, not the stay.</p></div>';
+  var far=i<0;if(far){i=wx.d.time.indexOf(today);if(i<0)i=0;h=h.replace('Weather near you','Today’s weather near you')}
+  return h+'<div class="st"><div>High<b>'+v(wx.d.temperature_2m_max[i],"°")+'</b></div><div>Low<b>'+v(wx.d.temperature_2m_min[i],"°")+'</b></div><div>Chance of rain<b>'+v(wx.d.precipitation_probability_max[i],"%")+'</b></div><div>Rain<b>'+(wx.d.precipitation_sum[i]==null?"–":wx.d.precipitation_sum[i].toFixed(1)+" mm")+'</b></div></div><p class="sm">'+wx.src+'. For your current location, not the stay.'+(far?' The forecast for this day appears about 10 days ahead.':'')+'</p></div>';
 }
 function hm(o){return o&&o.local?o.local.slice(11,16):""}
 function mins(a,b){return a&&b&&a.utc&&b.utc?Math.round((new Date(b.utc.replace(" ","T"))-new Date(a.utc.replace(" ","T")))/6e4):0}
