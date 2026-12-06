@@ -77,9 +77,20 @@ function pd(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function parseCSV(t){var r=[],row=[],f="",q=false,i,c;for(i=0;i<t.length;i++){c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==","){row.push(f);f=""}else if(c=="\n"||c=="\r"){if(c=="\r"&&t[i+1]=="\n")i++;row.push(f);r.push(row);row=[];f=""}else f+=c}if(f||row.length){row.push(f);r.push(row)}
 var h=r.shift();return r.filter(function(x){return x.join("")}).map(function(x){var o={};h.forEach(function(k,j){o[k.trim()]=(x[j]||"").trim()});return o})}
-function ok(r){if(!r.ok)throw 0;return r.text()}
-function get(n){if(INLINE)return Promise.resolve(INLINE[n]);var local=function(){return fetch("data/"+n+".csv").then(ok)};return SHEETS[n]?fetch(SHEETS[n]).then(ok).catch(local):local()}
-function fixDate(v){var m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v);return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):v}
+var warns=[],MS="jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+function p2(x){return String(x).padStart(2,"0")}
+function ok(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text()}
+function get(n){if(INLINE)return Promise.resolve(INLINE[n]);var local=function(){return fetch("data/"+n+".csv").then(ok)};
+  if(!SHEETS[n])return local();
+  return fetch(SHEETS[n]).then(ok).then(function(t){if(!/^\W*date\b/i.test(t.trim()))throw new Error("not a CSV with a Date column");return t}).catch(function(e){warns.push("Couldn’t read your Google Sheet for "+n+" ("+(e.message||"error")+"). Showing the saved copy.");return local()})}
+function fixDate(v){v=String(v||"").trim();var m,i;
+  if(m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v))return m[1]+"-"+p2(m[2])+"-"+p2(m[3]);
+  if(m=/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})$/.exec(v)){var d=+m[1],mo=+m[2],y=+m[3]<100?2000+ +m[3]:+m[3];if(mo>12){d=mo;mo=+m[1]}return y+"-"+p2(mo)+"-"+p2(d)}
+  if(m=/^(\d{1,2})[ -]([A-Za-z]{3})[a-z]*(?:[ ,-]+(\d{4}))?$/.exec(v)){i=MS.indexOf(m[2].toLowerCase());if(i>=0)return(m[3]||2026)+"-"+p2(i+1)+"-"+p2(m[1])}
+  if(m=/^([A-Za-z]{3})[a-z]*\.? (\d{1,2}),? ?(\d{4})?$/.exec(v)){i=MS.indexOf(m[1].toLowerCase());if(i>=0)return(m[3]||2026)+"-"+p2(i+1)+"-"+p2(m[2])}
+  return v}
+function rowsOf(t,n){var bad=[],r=parseCSV(t).map(function(x){x.Date=fixDate(x.Date);return x}).filter(function(x){if(/^\d{4}-\d\d-\d\d$/.test(x.Date))return true;bad.push(x.Date||"(blank)");return false});
+  if(bad.length)warns.push(bad.length+" row(s) in "+n+" skipped: unreadable date "+bad.slice(0,2).join(", ")+". Format the Date column as Plain text.");return r}
 function enc(s){return encodeURIComponent(s)}
 function photo(term){
   if(photos[term])return photos[term];
@@ -102,6 +113,7 @@ function render(){
   if(!navigator.onLine)b+='<div class="banner">Offline: showing your saved itinerary.</div>';
   if(today<days[0]){var n=Math.round((pd(days[0])-pd(today))/864e5);b+='<div class="banner">Your trip starts in '+n+' day'+(n==1?"":"s")+'. Showing day 1.</div>'}
   else if(today>days[days.length-1])b+='<div class="banner">Trip complete. Welcome home.</div>';
+  warns.forEach(function(w){b+='<div class="banner">'+esc(w)+'</div>'});
   document.getElementById("banner").innerHTML=b;
   document.getElementById("tabs").innerHTML=days.map(function(x,i){var t=pd(x);return'<button class="tab'+(i==sel?" on":"")+(x===today?" today":"")+'" data-i="'+i+'">'+DOW[t.getDay()].slice(0,3)+'<b>'+t.getDate()+'</b></button>'}).join("");
   document.getElementById("date").textContent=DOW[dt.getDay()]+" "+dt.getDate()+" "+MON[dt.getMonth()];
@@ -180,13 +192,13 @@ document.addEventListener("click",function(e){
 document.getElementById("pick").addEventListener("change",function(e){if(e.target.value){today=e.target.value;sel=pickIdx(today);render()}});
 window.addEventListener("online",render);window.addEventListener("offline",render);
 Promise.all([get("stays"),get("activities"),get("flights").catch(function(){return ""})]).then(function(r){
-  parseCSV(r[0]).forEach(function(x){x.Date=fixDate(x.Date);stays[x.Date]=x});
-  parseCSV(r[1]).forEach(function(x){x.Date=fixDate(x.Date);(acts[x.Date]=acts[x.Date]||[]).push(x)});
-  parseCSV(r[2]).forEach(function(x){x.Date=fixDate(x.Date);(flights[x.Date]=flights[x.Date]||[]).push(x)});
+  rowsOf(r[0],"stays").forEach(function(x){stays[x.Date]=x});
+  rowsOf(r[1],"activities").forEach(function(x){(acts[x.Date]=acts[x.Date]||[]).push(x)});
+  rowsOf(r[2],"flights").forEach(function(x){(flights[x.Date]=flights[x.Date]||[]).push(x)});
   days=Object.keys(stays).concat(Object.keys(flights)).concat(Object.keys(acts)).filter(function(v,i,a){return a.indexOf(v)===i}).sort();
   sel=pickIdx(today);render();locate();setInterval(function(){fcache={};renderTop()},3e5);
   Object.keys(acts).forEach(function(k){acts[k].forEach(function(x){if(x.Photo)photo(x.Photo).then(function(u){if(u)(new Image).src=u})})});
-}).catch(function(){document.getElementById("content").innerHTML='<div class="card"><div class="in">Could not load the itinerary data. Check the data folder has stays.csv and activities.csv.</div></div>'});
+}).catch(function(e){document.getElementById("content").innerHTML='<div class="card"><div class="in">Could not load the itinerary data'+(e&&e.message?" ("+esc(e.message)+")":"")+'. Check the data folder has stays.csv and activities.csv.</div></div>'});
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")==0)navigator.serviceWorker.register("sw.js").catch(function(){});
 </script>
 </body>
