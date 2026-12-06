@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Melbourne &amp; Tassie Trip</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#1b5e7a">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eef2f1;--card:#fff;--ink:#14262a;--mute:#5d7075;--acc:#1b5e7a;--line:#d5dfdd;--chip:#e3eef2;--warn:#fff1cf;--warnink:#6a4a00;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1719;--card:#182226;--ink:#e6eeee;--mute:#8fa3a8;--acc:#5bb4d4;--line:#2a3a3f;--chip:#203139;--warn:#3a3114;--warnink:#f0d48a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:600px;margin:0 auto;padding:14px}
+h1,h2,h3,.date{font-family:"Iowan Old Style",Georgia,serif;font-weight:700;margin:0}
+.date{font-size:32px;line-height:1.1}
+.sub{color:var(--mute);margin:4px 0 12px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin-bottom:6px}
+.tab{flex:0 0 auto;min-width:46px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:5px 8px;font:inherit;font-size:12px;cursor:pointer}
+.tab b{display:block;font-size:17px}
+.tab.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tab.today{box-shadow:0 0 0 2px var(--acc)}
+.tab:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.in{padding:14px}
+.card h2{font-size:21px}
+.when{color:var(--acc);font-size:14px;font-weight:600;margin:0 0 2px}
+.ph{display:none;width:100%;height:170px;object-fit:cover;background:var(--chip)}
+.ph.ok{display:block}
+.det{margin:6px 0}
+.addr{display:block;width:100%;text-align:left;font:inherit;font-size:14px;color:var(--mute);background:none;border:0;padding:0;margin:2px 0 8px;cursor:pointer;text-decoration:underline dotted}
+.map{width:100%;height:180px;border:0;border-radius:8px;margin:6px 0 10px;background:var(--chip)}
+.nomap{height:60px;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:13px;border-radius:8px;background:var(--chip);margin:6px 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.grid div{background:var(--bg);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--mute)}
+.grid b{display:block;font-size:16px;color:var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btn{font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;background:var(--acc);color:#fff;border:1px solid var(--acc);border-radius:8px;padding:7px 11px}
+.btn.alt{background:transparent;color:var(--acc)}
+.warn{background:var(--warn);color:var(--warnink);border-radius:8px;padding:8px 10px;margin-top:8px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:var(--chip);border-radius:8px;padding:6px 10px;font-size:14px}
+.chip b{font-variant-numeric:tabular-nums}
+.banner{background:var(--acc);color:#fff;border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:14px}
+.nav{display:flex;justify-content:space-between;margin:4px 0 14px}
+.foot{color:var(--mute);font-size:12px;text-align:center;margin-top:16px}
+.foot input{font:inherit}
+</style>
+</head>
+<body>
+<main>
+<div id="banner"></div>
+<div class="tabs" id="tabs"></div>
+<h1 class="date" id="date"></h1>
+<p class="sub" id="sub"></p>
+<div id="content"></div>
+<div class="nav"><button class="btn alt" id="prev">Previous day</button><button class="btn alt" id="next">Next day</button></div>
+<div class="foot">Tap an address to copy it · Photos from Wikipedia · Maps by Google<br>Preview a date: <input type="date" id="pick"></div>
+</main>
+<script>
+var INLINE=/*INLINE*/null;
+// Optional: paste your Google Sheets "Publish to web" CSV links here. Leave "" to use the files in data/.
+var SHEETS={stays:"",activities:""};
+var DOW=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+var stays={},acts={},days=[],sel=0,today=iso(new Date()),photos={};
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function pd(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function parseCSV(t){var r=[],row=[],f="",q=false,i,c;for(i=0;i<t.length;i++){c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==","){row.push(f);f=""}else if(c=="\n"||c=="\r"){if(c=="\r"&&t[i+1]=="\n")i++;row.push(f);r.push(row);row=[];f=""}else f+=c}if(f||row.length){row.push(f);r.push(row)}
+var h=r.shift();return r.filter(function(x){return x.join("")}).map(function(x){var o={};h.forEach(function(k,j){o[k.trim()]=(x[j]||"").trim()});return o})}
+function ok(r){if(!r.ok)throw 0;return r.text()}
+function get(n){if(INLINE)return Promise.resolve(INLINE[n]);var local=function(){return fetch("data/"+n+".csv").then(ok)};return SHEETS[n]?fetch(SHEETS[n]).then(ok).catch(local):local()}
+function fixDate(v){var m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v);return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):v}
+function enc(s){return encodeURIComponent(s)}
+function photo(term){
+  if(photos[term])return photos[term];
+  return photos[term]=fetch("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=700&gsrsearch="+enc(term)).then(function(r){return r.json()}).then(function(j){var p=j.query&&Object.keys(j.query.pages).map(function(k){return j.query.pages[k]})[0];return p&&p.thumbnail?p.thumbnail.source:""}).catch(function(){return ""});
+}
+function addr(a){return a?'<button class="addr" data-copy="'+esc(a)+'" title="Tap to copy">'+esc(a)+'</button>':""}
+function place(a,name){
+  var q=a||name;if(!q)return"";
+  var h='<div>';
+  h+=navigator.onLine?'<iframe class="map" loading="lazy" title="Map" src="https://maps.google.com/maps?q='+enc(q)+'&output=embed"></iframe>':'<div class="nomap">Map needs signal. Use the address below.</div>';
+  h+='<div class="btns">';
+  h+='<a class="btn alt" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+enc(q)+'">Google</a>';
+  h+='<a class="btn alt" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr='+enc(q)+'">Apple</a>';
+  h+='<a class="btn alt" target="_blank" rel="noopener" href="https://waze.com/ul?q='+enc(q)+'&navigate=yes">Waze</a>';
+  if(navigator.share)h+='<button class="btn alt" data-share="'+esc(q)+'">Share</button>';
+  return h+'</div></div>';
+}
+function render(){
+  var d=days[sel],dt=pd(d),s=stays[d],a=acts[d]||[],b="";
+  if(!navigator.onLine)b+='<div class="banner">Offline: showing your saved itinerary.</div>';
+  if(today<days[0]){var n=Math.round((pd(days[0])-pd(today))/864e5);b+='<div class="banner">Your trip starts in '+n+' day'+(n==1?"":"s")+'. Showing day 1.</div>'}
+  else if(today>days[days.length-1])b+='<div class="banner">Trip complete. Welcome home.</div>';
+  document.getElementById("banner").innerHTML=b;
+  document.getElementById("tabs").innerHTML=days.map(function(x,i){var t=pd(x);return'<button class="tab'+(i==sel?" on":"")+(x===today?" today":"")+'" data-i="'+i+'">'+DOW[t.getDay()].slice(0,3)+'<b>'+t.getDate()+'</b></button>'}).join("");
+  document.getElementById("date").textContent=DOW[dt.getDay()]+" "+dt.getDate()+" "+MON[dt.getMonth()];
+  document.getElementById("sub").textContent="Day "+(sel+1)+" of "+days.length+(d===today?", today":"")+". "+(s&&s.Name?"Sleeping at "+s.Name+".":"No overnight stay.");
+  var h="",bk=[];
+  a.forEach(function(x){if(x.Reservation)bk.push([x.Title,x.Reservation])});
+  if(s&&s["Booking ref"])bk.push([s.Name,s["Booking ref"]]);
+  if(bk.length)h+='<div class="card"><div class="in"><h2>Bookings today</h2><div class="chips">'+bk.map(function(x){return'<div class="chip">'+esc(x[0])+': <b>'+esc(x[1])+'</b></div>'}).join("")+'</div></div></div>';
+  a.forEach(function(x){
+    h+='<div class="card">'+(x.Photo?'<img class="ph" alt="" data-term="'+esc(x.Photo)+'">':"")+'<div class="in"><p class="when">'+esc(x.Time)+'</p><h2>'+esc(x.Title)+'</h2>'+addr(x.Address);
+    if(x.Details)h+='<p class="det">'+esc(x.Details)+'</p>';
+    if(x.Reservation)h+='<div class="chips"><div class="chip">Reservation <b>'+esc(x.Reservation)+'</b></div></div>';
+    if(x.Notes)h+='<div class="warn">'+esc(x.Notes)+'</div>';
+    h+=place(x.Address,x.Title)+'</div></div>';
+  });
+  h+='<div class="card"><div class="in"><p class="when">Where you sleep tonight</p>';
+  if(s&&(s.Name||s.Address)){
+    h+='<h2>'+esc(s.Name)+'</h2>'+addr(s.Address)+'<div class="grid"><div>Check-in<b>'+esc(s["Check in time"]||"Not set")+'</b></div><div>Check-out<b>'+esc(s["Check out time"]||"Not set")+'</b></div></div>';
+    h+='<div class="btns">'+(s.Phone?'<a class="btn" href="tel:'+esc(s.Phone.replace(/\s/g,""))+'">Call '+esc(s.Phone)+'</a>':"")+(s["Booking link"]?'<a class="btn alt" target="_blank" rel="noopener" href="'+esc(s["Booking link"])+'">Booking page</a>':"")+'</div>';
+    if(!s["Check in time"]||!s.Phone)h+='<div class="warn">Missing in your sheet: '+[!s["Check in time"]&&"check-in time",!s.Phone&&"phone number"].filter(Boolean).join(" and ")+'.</div>';
+    if(s.Notes)h+='<div class="warn">'+esc(s.Notes)+'</div>';
+    h+=place(s.Address,s.Name);
+  }else h+='<p class="det">No overnight stay.'+(s&&s.Notes?" "+esc(s.Notes):"")+'</p>';
+  document.getElementById("content").innerHTML=h+'</div></div>';
+  document.getElementById("pick").value=d;
+  [].forEach.call(document.querySelectorAll(".ph"),function(im){photo(im.dataset.term).then(function(u){if(u){im.onload=function(){im.classList.add("ok")};im.src=u}})});
+}
+function pickIdx(t){var i=days.indexOf(t);return i>=0?i:(t<days[0]?0:days.length-1)}
+document.addEventListener("click",function(e){
+  var t=e.target.closest(".tab"),c=e.target.closest("[data-copy]"),sh=e.target.closest("[data-share]");
+  if(t){sel=+t.dataset.i;render();scrollTo(0,0)}
+  if(e.target.id==="prev"&&sel>0){sel--;render();scrollTo(0,0)}
+  if(e.target.id==="next"&&sel<days.length-1){sel++;render();scrollTo(0,0)}
+  if(c){var v=c.dataset.copy,done=function(){c.textContent="Copied";setTimeout(function(){c.textContent=v},1500)};
+    if(navigator.clipboard)navigator.clipboard.writeText(v).then(done,function(){});else{var ta=document.createElement("textarea");ta.value=v;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();done()}}
+  if(sh)navigator.share({title:sh.dataset.share,text:sh.dataset.share,url:"https://www.google.com/maps/search/?api=1&query="+enc(sh.dataset.share)}).catch(function(){});
+});
+document.getElementById("pick").addEventListener("change",function(e){if(e.target.value){today=e.target.value;sel=pickIdx(today);render()}});
+window.addEventListener("online",render);window.addEventListener("offline",render);
+Promise.all([get("stays"),get("activities")]).then(function(r){
+  parseCSV(r[0]).forEach(function(x){x.Date=fixDate(x.Date);stays[x.Date]=x});
+  parseCSV(r[1]).forEach(function(x){x.Date=fixDate(x.Date);(acts[x.Date]=acts[x.Date]||[]).push(x)});
+  days=Object.keys(stays).concat(Object.keys(acts)).filter(function(v,i,a){return a.indexOf(v)===i}).sort();
+  sel=pickIdx(today);render();
+  Object.keys(acts).forEach(function(k){acts[k].forEach(function(x){if(x.Photo)photo(x.Photo).then(function(u){if(u)(new Image).src=u})})});
+}).catch(function(){document.getElementById("content").innerHTML='<div class="card"><div class="in">Could not load the itinerary data. Check the data folder has stays.csv and activities.csv.</div></div>'});
+if("serviceWorker" in navigator&&location.protocol.indexOf("http")==0)navigator.serviceWorker.register("sw.js").catch(function(){});
+</script>
+</body>
+</html>
