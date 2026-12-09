@@ -105,7 +105,6 @@ function place(a,name){
   h+='<a class="btn alt" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+enc(q)+'">Google</a>';
   h+='<a class="btn alt" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr='+enc(q)+'">Apple</a>';
   h+='<a class="btn alt" target="_blank" rel="noopener" href="https://waze.com/ul?q='+enc(q)+'&navigate=yes">Waze</a>';
-  if(navigator.share)h+='<button class="btn alt" data-share="'+esc(q)+'">Share</button>';
   return h+'</div></div>';
 }
 function render(){
@@ -120,7 +119,6 @@ function render(){
   document.getElementById("sub").textContent="Day "+(sel+1)+" of "+days.length+(d===today?", today":"")+". "+(s&&s.Name?"Sleeping at "+s.Name+".":"No overnight stay.");
   var h="",bk=[];
   a.forEach(function(x){if(x.Reservation)bk.push([x.Title,x.Reservation])});
-  if(s&&s["Booking ref"])bk.push([s.Name,s["Booking ref"]]);
   if(bk.length)h+='<div class="card"><div class="in"><h2>Bookings today</h2><div class="chips">'+bk.map(function(x){return'<div class="chip">'+esc(x[0])+': <b>'+esc(x[1])+'</b></div>'}).join("")+'</div></div></div>';
   a.forEach(function(x){
     h+='<div class="card">'+(x.Photo?'<img class="ph" alt="" data-term="'+esc(x.Photo)+'">':"")+'<div class="in"><p class="when">'+esc(x.Time)+'</p><h2>'+esc(x.Title)+'</h2>'+addr(x.Address);
@@ -132,8 +130,7 @@ function render(){
   h+='<div class="card"><div class="in"><p class="when">Where you sleep tonight</p>';
   if(s&&(s.Name||s.Address)){
     h+='<h2>'+esc(s.Name)+'</h2>'+addr(s.Address)+'<div class="grid"><div>Check-in<b>'+esc(s["Check in time"]||"Not set")+'</b></div><div>Check-out<b>'+esc(s["Check out time"]||"Not set")+'</b></div></div>';
-    h+='<div class="btns">'+(s.Phone?'<a class="btn" href="tel:'+esc(s.Phone.replace(/\s/g,""))+'">Call '+esc(s.Phone)+'</a>':"")+(s["Booking link"]?'<a class="btn alt" target="_blank" rel="noopener" href="'+esc(s["Booking link"])+'">Booking page</a>':"")+'</div>';
-    if(!s["Check in time"]||!s.Phone)h+='<div class="warn">Missing in your sheet: '+[!s["Check in time"]&&"check-in time",!s.Phone&&"phone number"].filter(Boolean).join(" and ")+'.</div>';
+    if(!s["Check in time"])h+='<div class="warn">Check-in time isn’t in your sheet yet.</div>';
     if(s.Notes)h+='<div class="warn">'+esc(s.Notes)+'</div>';
     h+=place(s.Address,s.Name);
   }else h+='<p class="det">No overnight stay.'+(s&&s.Notes?" "+esc(s.Notes):"")+'</p>';
@@ -181,13 +178,12 @@ function renderTop(){var el=document.getElementById("top");if(el&&days.length)el
 function pickIdx(t){var i=days.indexOf(t);return i>=0?i:(t<days[0]?0:days.length-1)}
 document.addEventListener("click",function(e){
   if(e.target.id==="loc")locate();if(e.target.closest("[data-refresh]")){fcache={};renderTop()}
-  var t=e.target.closest(".tab"),c=e.target.closest("[data-copy]"),sh=e.target.closest("[data-share]");
+  var t=e.target.closest(".tab"),c=e.target.closest("[data-copy]");
   if(t){sel=+t.dataset.i;render();scrollTo(0,0)}
   if(e.target.id==="prev"&&sel>0){sel--;render();scrollTo(0,0)}
   if(e.target.id==="next"&&sel<days.length-1){sel++;render();scrollTo(0,0)}
   if(c){var v=c.dataset.copy,done=function(){c.textContent="Copied";setTimeout(function(){c.textContent=v},1500)};
     if(navigator.clipboard)navigator.clipboard.writeText(v).then(done,function(){});else{var ta=document.createElement("textarea");ta.value=v;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();done()}}
-  if(sh)navigator.share({title:sh.dataset.share,text:sh.dataset.share,url:"https://www.google.com/maps/search/?api=1&query="+enc(sh.dataset.share)}).catch(function(){});
 });
 document.getElementById("pick").addEventListener("change",function(e){if(e.target.value){today=e.target.value;sel=pickIdx(today);render()}});
 window.addEventListener("online",render);window.addEventListener("offline",render);
