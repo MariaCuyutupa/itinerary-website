@@ -131,7 +131,7 @@ function render(){
   document.getElementById("tabs").innerHTML=days.map(function(x,i){var t=pd(x);return'<button class="tab'+(i==sel?" on":"")+(x===today?" today":"")+'" data-i="'+i+'">'+DOW[t.getDay()].slice(0,3)+'<b>'+t.getDate()+'</b></button>'}).join("");
   document.getElementById("date").textContent=DOW[dt.getDay()]+" "+dt.getDate()+" "+MON[dt.getMonth()];
   var tot=0;a.forEach(function(x){tot+=dmin(x["Drive time"])});if(s)tot+=dmin(s["Drive time"]);
-  document.getElementById("sub").textContent="Day "+(sel+1)+" of "+days.length+(d===today?", today":"")+". "+(s&&s.Name?"Sleeping at "+s.Name+".":"No overnight stay.")+(tot?" Driving about "+fm(tot)+".":"");
+  document.getElementById("sub").textContent=(s&&s.Name?"Sleeping at "+s.Name+".":"No overnight stay.")+(tot?" Driving about "+fm(tot)+".":"");
   var h="",bk=[],prevAddr="",from,j;for(j=sel-1;j>=0;j--){var ps=stays[days[j]];if(ps&&ps.Address){prevAddr=ps.Address;break}}
   a.forEach(function(x){if(x.Reservation)bk.push([x.Title,x.Reservation])});
   if(bk.length)h+='<div class="card"><div class="in"><h2>Bookings today</h2><div class="chips">'+bk.map(function(x){return'<div class="chip">'+esc(x[0])+': <b>'+esc(x[1])+'</b></div>'}).join("")+'</div></div></div>';
@@ -143,7 +143,7 @@ function render(){
     if(x.Notes)h+='<div class="warn">'+esc(x.Notes)+'</div>';
     h+='</div></div>'+place(x.Address,x.Title,true,cleanUrl(x.Link))+'</div></div>';
   });
-  h+=(s&&s.Address?hop(s["Drive time"],from,s.Address):"")+'<div class="card"><div class="in"><p class="when">Where you sleep tonight</p>';
+  h+=(s&&s.Address?hop(s["Drive time"],from,s.Address):"")+'<div class="card"><div class="in"><p class="when">Overnight stay</p>';
   if(s&&(s.Name||s.Address)){
     h+='<h2>'+esc(s.Name)+'</h2>'+addr(s.Address);
     var ci=s["Check in time"],co=s["Check out time"],tl=(isNA(ci)?"":'<div>Check-in<b>'+esc(ci||"Not set")+'</b></div>')+(isNA(co)?"":'<div>Check-out<b>'+esc(co||"Not set")+'</b></div>');
