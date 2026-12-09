@@ -7,13 +7,16 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
 <meta name="theme-color" content="#3f6f4a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;700&display=swap">
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f7e7c4;--card:#fffaf0;--ink:#1d3b2a;--mute:#4f6049;--acc:#3f6f4a;--onacc:#fff;--hi:#d98b3a;--yel:#ffcc4d;--line:#e3cf9c;--chip:#f1dca8;--warn:#ffcc4d;--warnink:#1d3b2a;--ok:#2f6b3c;--bad:#a8261e;color-scheme:light}
+:root{--font:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--head:Fraunces,Georgia,serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f7e7c4;--card:#fffaf0;--ink:#1d3b2a;--mute:#4f6049;--acc:#3f6f4a;--onacc:#fff;--hi:#d98b3a;--yel:#ffcc4d;--line:#e3cf9c;--chip:#f1dca8;--warn:#ffcc4d;--warnink:#1d3b2a;--ok:#2f6b3c;--bad:#a8261e;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12241a;--card:#1d3b2a;--ink:#f7e7c4;--mute:#b9c6a6;--acc:#ffcc4d;--onacc:#1d3b2a;--hi:#d98b3a;--yel:#ffcc4d;--line:#2f5a40;--chip:#26503a;--warn:#ffcc4d;--warnink:#1d3b2a;--ok:#8fdc9c;--bad:#ff9a90;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font)}
 main{max-width:600px;margin:0 auto;padding:14px}
-h1,h2,h3,.date{font-family:"Iowan Old Style",Georgia,serif;font-weight:700;margin:0}
+h1,h2,h3,.date{font-family:var(--head);font-weight:700;margin:0}
 .date{font-size:32px;line-height:1.1}
 .sub{color:var(--mute);margin:4px 0 12px}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin-bottom:6px}
@@ -27,7 +30,7 @@ h1,h2,h3,.date{font-family:"Iowan Old Style",Georgia,serif;font-weight:700;margi
 .card h2{font-size:21px}
 .when{color:var(--acc);font-size:14px;font-weight:600;margin:0 0 2px}
 .row{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
-.row h2{font-size:19px}
+.row h2{font-size:19px;line-height:1.2}
 .txt{flex:1;min-width:0}
 .ph{display:none;flex:0 0 38%;width:38%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--chip)}
 .hop{display:flex;align-items:center;gap:8px;margin:-4px 0 8px 22px;padding:6px 0 6px 14px;border-left:2px dotted var(--mute);color:var(--ink);font-size:14px;text-decoration:none}
@@ -42,7 +45,7 @@ h1,h2,h3,.date{font-family:"Iowan Old Style",Georgia,serif;font-weight:700;margi
 .grid div{background:var(--bg);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--mute)}
 .grid b{display:block;font-size:16px;color:var(--ink)}
 .btns{display:flex;flex-wrap:wrap;gap:6px}
-.btn{font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;background:var(--acc);color:var(--onacc);border:1px solid var(--acc);border-radius:8px;padding:7px 11px}
+.btn{font-family:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;background:var(--acc);color:var(--onacc);border:1px solid var(--acc);border-radius:8px;padding:7px 11px}
 .btn.alt{background:transparent;color:var(--acc)}
 .warn{background:var(--warn);color:var(--warnink);border-radius:8px;padding:8px 10px;margin-top:8px;font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -70,7 +73,7 @@ h1,h2,h3,.date{font-family:"Iowan Old Style",Georgia,serif;font-weight:700;margi
 <div id="top"></div>
 <div id="content"></div>
 <div class="nav"><button class="btn alt" id="prev">Previous day</button><button class="btn alt" id="next">Next day</button></div>
-<div class="foot">Tap an address to copy it · Photos from Wikipedia · Maps by Google<br>Preview a date: <input type="date" id="pick"></div>
+<div class="foot">Photos from Wikipedia · Maps by Google</div>
 </main>
 <script src="config.js"></script>
 <script>
@@ -131,7 +134,7 @@ function render(){
   document.getElementById("tabs").innerHTML=days.map(function(x,i){var t=pd(x);return'<button class="tab'+(i==sel?" on":"")+(x===today?" today":"")+'" data-i="'+i+'">'+DOW[t.getDay()].slice(0,3)+'<b>'+t.getDate()+'</b></button>'}).join("");
   document.getElementById("date").textContent=DOW[dt.getDay()]+" "+dt.getDate()+" "+MON[dt.getMonth()];
   var tot=0;a.forEach(function(x){tot+=dmin(x["Drive time"])});if(s)tot+=dmin(s["Drive time"]);
-  document.getElementById("sub").textContent=(s&&s.Name?"Sleeping at "+s.Name+".":"No overnight stay.")+(tot?" Driving about "+fm(tot)+".":"");
+  document.getElementById("sub").textContent="Day "+(sel+1)+" of "+days.length+(d===today?", today":"")+". "+(s&&s.Name?"Sleeping at "+s.Name+".":"No overnight stay.")+(tot?" Driving about "+fm(tot)+".":"");
   var h="",bk=[],prevAddr="",from,j;for(j=sel-1;j>=0;j--){var ps=stays[days[j]];if(ps&&ps.Address){prevAddr=ps.Address;break}}
   a.forEach(function(x){if(x.Reservation)bk.push([x.Title,x.Reservation])});
   if(bk.length)h+='<div class="card"><div class="in"><h2>Bookings today</h2><div class="chips">'+bk.map(function(x){return'<div class="chip">'+esc(x[0])+': <b>'+esc(x[1])+'</b></div>'}).join("")+'</div></div></div>';
@@ -153,7 +156,7 @@ function render(){
     h+=place(s.Address,s.Name);
   }else h+='<p class="det">No overnight stay.'+(s&&s.Notes?" "+esc(s.Notes):"")+'</p>';
   document.getElementById("content").innerHTML=h+'</div></div>';
-  document.getElementById("pick").value=d;renderTop();
+  renderTop();
   [].forEach.call(document.querySelectorAll(".ph"),function(im){photo(im.dataset.term).then(function(u){if(u){im.onload=function(){im.classList.add("ok")};im.src=u}})});
 }
 var flights={},fcache={},wx=null,wxMsg="Finding your location…";
@@ -203,7 +206,6 @@ document.addEventListener("click",function(e){
   if(c){var v=c.dataset.copy,done=function(){c.textContent="Copied";setTimeout(function(){c.textContent=v},1500)};
     if(navigator.clipboard)navigator.clipboard.writeText(v).then(done,function(){});else{var ta=document.createElement("textarea");ta.value=v;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();done()}}
 });
-document.getElementById("pick").addEventListener("change",function(e){if(e.target.value){today=e.target.value;sel=pickIdx(today);render()}});
 window.addEventListener("online",render);window.addEventListener("offline",render);
 Promise.all([get("stays"),get("activities"),get("flights").catch(function(){return ""})]).then(function(r){
   rowsOf(r[0],"stays").forEach(function(x){stays[x.Date]=x});
