@@ -60,6 +60,13 @@ h1,h2,h3,.date{font-family:var(--head);font-weight:700;margin:0}
 .ok2{color:var(--ok);font-weight:700}.late{color:var(--bad);font-weight:700}
 .sm{font-size:12px;color:var(--mute);margin:6px 0 0}
 .nav{display:flex;justify-content:space-between;margin:4px 0 14px}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.lights{display:flex;justify-content:space-between;align-items:flex-start;height:18px;margin:0 0 10px;padding:0 4px;border-top:2px solid var(--mute)}
+.lights i{width:9px;height:14px;border-radius:50% 50% 50% 50%/55% 55% 45% 45%;background:var(--c,#e53935);box-shadow:0 0 8px var(--c,#e53935);animation:tw 1.8s ease-in-out infinite}
+.lights i:nth-child(4n+2){--c:#ffcc4d;animation-delay:.4s}.lights i:nth-child(4n+3){--c:#43a047;animation-delay:.9s}.lights i:nth-child(4n){--c:#1e88e5;animation-delay:1.3s}
+@keyframes tw{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.lights i{animation:none}}
+.xmas .date::after{content:" 🎄"}
 .foot{color:var(--mute);font-size:12px;text-align:center;margin-top:16px}
 .foot input{font:inherit}
 </style>
@@ -81,6 +88,7 @@ var INLINE=/*INLINE*/null;
 var SHEETS=window.SHEETS||{}; // set in config.js
 var DOW=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 var stays={},acts={},days=[],sel=0,today=iso(new Date()),photos={};
+var XMAS_DATE="2026-12-25",XMAS=iso(new Date())===XMAS_DATE; // Christmas extras only switch on for this real date
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function pd(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -129,6 +137,7 @@ function render(){
   if(!navigator.onLine)b+='<div class="banner">Offline: showing your saved itinerary.</div>';
   if(today<days[0]){var n=Math.round((pd(days[0])-pd(today))/864e5);b+='<div class="banner">Your trip starts in '+n+' day'+(n==1?"":"s")+'. Showing day 1.</div>'}
   else if(today>days[days.length-1])b+='<div class="banner">Trip complete. Welcome home.</div>';
+  if(XMAS)b+='<div class="banner">🎄 Merry Christmas! Wishing you a magical day on the road.</div>';
   warns.forEach(function(w){b+='<div class="banner">'+esc(w)+'</div>'});
   document.getElementById("banner").innerHTML=b;
   document.getElementById("tabs").innerHTML=days.map(function(x,i){var t=pd(x);return'<button class="tab'+(i==sel?" on":"")+(x===today?" today":"")+'" data-i="'+i+'">'+DOW[t.getDay()].slice(0,3)+'<b>'+t.getDate()+'</b></button>'}).join("");
@@ -215,6 +224,18 @@ Promise.all([get("stays"),get("activities"),get("flights").catch(function(){retu
   sel=pickIdx(today);render();locate();setInterval(function(){fcache={};renderTop()},3e5);
   Object.keys(acts).forEach(function(k){acts[k].forEach(function(x){if(x.Photo)photo(x.Photo).then(function(u){if(u)(new Image).src=u})})});
 }).catch(function(e){document.getElementById("content").innerHTML='<div class="card"><div class="in">Could not load the itinerary data'+(e&&e.message?" ("+esc(e.message)+")":"")+'. Check the data folder has stays.csv and activities.csv.</div></div>'});
+function xmas(){document.body.classList.add("xmas");var l="";for(var i=0;i<18;i++)l+="<i></i>";document.querySelector("main").insertAdjacentHTML("afterbegin",'<div class="lights" aria-hidden="true">'+l+"</div>");
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  var c=document.createElement("canvas");c.id="snow";c.setAttribute("aria-hidden","true");document.body.appendChild(c);
+  var x=c.getContext("2d"),W,H,f=[],dk=matchMedia("(prefers-color-scheme:dark)").matches;
+  function size(){var r=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*r;c.height=H*r;x.setTransform(r,0,0,r,0,0)}
+  size();addEventListener("resize",size);
+  for(var i=0;i<70;i++)f.push({x:Math.random()*W,y:Math.random()*H,r:1.5+Math.random()*3,s:.4+Math.random()*1.1,d:Math.random()*6.28});
+  (function tick(){x.clearRect(0,0,W,H);x.fillStyle="#fff";x.shadowColor=dk?"rgba(255,255,255,.6)":"rgba(40,70,90,.5)";x.shadowBlur=dk?4:3;
+    f.forEach(function(p){p.y+=p.s;p.d+=.01;p.x+=Math.sin(p.d)*.5;if(p.y>H+5){p.y=-5;p.x=Math.random()*W}x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.fill()});
+    requestAnimationFrame(tick)})();
+}
+if(XMAS)xmas();
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")==0)navigator.serviceWorker.register("sw.js").catch(function(){});
 </script>
 </body>
