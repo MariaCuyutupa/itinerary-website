@@ -137,7 +137,7 @@ function render(){
   if(!navigator.onLine)b+='<div class="banner">Offline: showing your saved itinerary.</div>';
   if(today<days[0]){var n=Math.round((pd(days[0])-pd(today))/864e5);b+='<div class="banner">Your trip starts in '+n+' day'+(n==1?"":"s")+'. Showing day 1.</div>'}
   else if(today>days[days.length-1])b+='<div class="banner">Trip complete. Welcome home.</div>';
-  if(XMAS)b+='<div class="banner">🎄 Merry Christmas! Wishing you a magical day on the road.</div>';
+  if(XMAS)b+='<div class="banner">Merry Christmas, mi amor 😘. I\'m very grateful to have you by my side. You make every day a little brighter, and I cannot wait to make more beautiful memories together ❤️</div>';
   warns.forEach(function(w){b+='<div class="banner">'+esc(w)+'</div>'});
   document.getElementById("banner").innerHTML=b;
   document.getElementById("tabs").innerHTML=days.map(function(x,i){var t=pd(x);return'<button class="tab'+(i==sel?" on":"")+(x===today?" today":"")+'" data-i="'+i+'">'+DOW[t.getDay()].slice(0,3)+'<b>'+t.getDate()+'</b></button>'}).join("");
